@@ -176,6 +176,59 @@ Use `allowDuplicateValues: false` and let `Add` return `false` instead.
 - With `allowDuplicateValues: false`, each `Add` scans that key's bucket for a match: O(n) in the size of that bucket. This is the price of keeping insertion order; for the handful of values a typical key holds it is faster than a hash set, but it is worth knowing if you plan to put thousands of values under a single key.
 - `ContainsValue` scans everything: O(n) in total pairs.
 
+## Benchmarks
+
+What does a thread-safe, snapshot-returning multi-map cost compared with the
+`Dictionary<TKey, List<TValue>>` everyone writes by hand? Three implementations, 1,000 `int` keys with
+1 or 10 `int` values each:
+
+- **`Dictionary<K, List<V>>`**: no synchronization, and reads hand out the live list. The baseline.
+- **`Dictionary<K, List<V>>` + `lock`**: one exclusive lock, and reads copy the bucket, so it gives the
+  same guarantees as `MultiMap`.
+- **`MultiMap`**: `ReaderWriterLockSlim`, reads copy the bucket.
+
+Each cell is the mean time for the whole batch; the ratio is against the baseline.
+
+| Operation | Values per key | `Dictionary<K, List<V>>` | `Dictionary<K, List<V>>` + `lock` | `MultiMap` |
+| --- | ---: | ---: | ---: | ---: |
+| Add every pair | 1 | 16.125 μs | 19.323 μs (1.20×) | 22.700 μs (1.41×) |
+| Add every pair | 10 | 78.815 μs | 99.808 μs (1.27×) | 142.029 μs (1.80×) |
+| Lookup every key | 1 | 1.963 μs | 8.345 μs (4.25×) | 12.896 μs (6.57×) |
+| Lookup every key | 10 | 1.742 μs | 9.246 μs (5.31×) | 14.480 μs (8.31×) |
+| ContainsPair for every pair | 1 | 3.014 μs | 5.365 μs (1.78×) | 11.027 μs (3.66×) |
+| ContainsPair for every pair | 10 | 46.580 μs | 64.731 μs (1.39×) | 146.250 μs (3.14×) |
+| Add, then remove every pair | 1 | 23.348 μs | 28.163 μs (1.21×) | 35.219 μs (1.51×) |
+| Add, then remove every pair | 10 | 186.702 μs | 232.146 μs (1.24×) | 328.195 μs (1.76×) |
+| Lookup every key, 8 reader threads | 1 | 4.282 μs | 52.086 μs (12.18×) | 43.283 μs (10.12×) |
+| Lookup every key, 8 reader threads | 10 | 4.144 μs | 53.326 μs (12.88×) | 47.527 μs (11.48×) |
+
+Measured with BenchmarkDotNet 0.15.8 (Release, default job) on an Apple M3 Max, macOS 26.6.2,
+.NET 10.0.0 (Arm64 RyuJIT). This is a developer machine, not an isolated lab, so compare the ratios
+rather than the absolute times. Raw output, including allocations: [`benchmarks/results`](benchmarks/results).
+
+What the numbers say:
+
+- **Safety has a price on a single thread.** A lookup takes about 13 ns in `MultiMap`, 8 ns with a
+  `lock` and 2 ns unsynchronized. Two costs add up: the lock itself, and the snapshot, since every
+  read allocates a copy of the bucket (32 bytes for one `int` value, 64 bytes for ten). The baseline
+  allocates nothing because it returns the live list, which is exactly what makes it unsafe to share.
+- **Under concurrent reads `MultiMap` is ahead of the `lock` version, but only by 12–20%.** Both pay
+  for the copy on every read, so letting readers run in parallel helps less than it does for
+  [BiMap](https://github.com/TahaZahit/BiMap#benchmarks), whose lookups do not allocate.
+- **Bucket scans are the slowest path.** `ContainsPair` is about 3× the baseline. `MultiMap` compares
+  through the configured `IEqualityComparer<TValue>` (it supports custom comparers), while
+  `List<int>.Contains` uses a vectorized search for primitive types.
+- **Writes cost 1.4–1.8× the unsynchronized dictionary.**
+
+If a single thread owns the map, the hand-rolled dictionary is faster. `MultiMap` is for a map that is
+shared between threads, or handed to code that expects an `ILookup`.
+
+Run them yourself:
+
+```bash
+dotnet run -c Release --project benchmarks/MultiMap.Benchmarks -- --filter '*'
+```
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
