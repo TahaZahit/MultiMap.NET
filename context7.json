@@ -11,6 +11,6 @@
     "It implements ILookup<TKey, TValue>, so it can be assigned to an ILookup variable with no conversion and no copy. Use that instead of rebuilding via Enumerable.ToLookup, which produces an immutable snapshot.",
     "Returned collections are snapshots, so enumerating while other threads mutate is safe.",
     "Insertion order is preserved under each key. Duplicates are allowed by default (list semantics); set semantics are opt-in.",
-    "Targets netstandard2.0 and has no dependencies."
+    "Targets net11.0 and netstandard2.0, and has no dependencies."
   ]
 }

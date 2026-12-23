@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <OutputType>Library</OutputType>
-    <TargetFramework>netstandard2.0</TargetFramework>
+    <TargetFrameworks>netstandard2.0;net11.0</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>MultiMap.NET</PackageId>
@@ -10,9 +10,9 @@
     <RootNamespace>MultiMaps</RootNamespace>
     <Authors>Taha Zahit Hakyemez</Authors>
     <Description>Thread-safe, high-performance mutable multi-map for .NET. Stores multiple values per key, implements ILookup&lt;TKey, TValue&gt; for drop-in LINQ interop, and preserves insertion order. Also available as MultiValueDictionary.</Description>
-    <PackageReleaseNotes>Initial release.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added a net11.0 target. netstandard2.0 is still included, and the API is unchanged.</PackageReleaseNotes>
     <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <RepositoryUrl>https://github.com/TahaZahit/MultiMap.NET</RepositoryUrl>
     <RepositoryType>git</RepositoryType>

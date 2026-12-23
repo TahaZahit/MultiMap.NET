@@ -34,7 +34,7 @@ ILookup<string, Order> lookup = map;   // no conversion, no copy
 dotnet add package MultiMap.NET
 ```
 
-Targets `netstandard2.0` — works on .NET Framework 4.6.1+, .NET Core 2.0+, and every modern .NET.
+Targets `net11.0` and `netstandard2.0` — works on .NET 11, .NET Framework 4.6.1+, .NET Core 2.0+, and every other modern .NET.
 
 ## Features
 
